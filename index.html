@@ -5135,7 +5135,7 @@ function newMonth(key){
  }
  for(const d of days.slice(0,5)){const i=d.riuWeeks.findIndex(Boolean);d.weeks=d.riuWeeks.map(()=> '');if(i>=0)applyWeek(d,i);}
  days[5].saturdaySelectedWeek=0;days[5].saturdayPlan=clone(days[5].saturdayWeeks[0].plan);
- return {id:key,calendarMonth:key,riuFullWeeks:1,title:monthNames[m-1]+' '+y,tag:'Nou mesocicle',objective:'',days};
+ return {id:key,calendarMonth:key,riuFullWeeks:1,riuProgressionAligned:1,title:monthNames[m-1]+' '+y,tag:'Nou mesocicle',objective:'',days};
 }
 function addManagedMonth(){
  const last=data.months.map(monthDateKey).sort().at(-1)||'2026-12';const [y,m]=last.split('-').map(Number),next=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);
@@ -5152,7 +5152,7 @@ function restoreMonth(index){
  const key=monthDateKey(m);
  if(data.months.some(x=>monthDateKey(x)===key)){alert('Ja hi ha un mesocicle amb aquesta data. No se substituirà.');return;}
  if(!recoverableMonth(m)){alert('Aquesta còpia pertany al format antic i no es pot restaurar amb l’editor actual. Es conserva a la còpia JSON.');return;}
- m.calendarMonth=key;trash.splice(index,1);data.months.push(m);data.months.sort((a,b)=>monthDateKey(a).localeCompare(monthDateKey(b)));monthIx=data.months.indexOf(m);dayIx=0;view='meso';fullWeekMigration();saveMonthChange();render();toast('Mesocicle recuperat: '+m.title);
+ m.calendarMonth=key;trash.splice(index,1);data.months.push(m);data.months.sort((a,b)=>monthDateKey(a).localeCompare(monthDateKey(b)));monthIx=data.months.indexOf(m);dayIx=0;view='meso';fullWeekMigration();alignCycleProgression();saveMonthChange();render();toast('Mesocicle recuperat: '+m.title);
 }
 function undoMonthDelete(){
  const trash=monthTrash();
@@ -5214,10 +5214,55 @@ function fullWeekMigration(){
  return true;
 }
 
+
+/* Assignació pedagògica: cada mesocicle conserva la seva pròpia progressió. */
+function alignCycleProgression(){
+ const manager=data.riuMonthManager;if(!manager)return false;
+ const months=data.months||[],backups=manager.calendarBackups||[];
+ const pending=months.filter(m=>m.riuProgressionAligned!==1);
+ if(!pending.length)return false;
+ for(const m of pending){
+  const key=monthDateKey(m),mi=BLOCKS.findIndex(b=>b.id===m.id||monthDateKey({id:b.id})===key);
+  if(mi<0){m.riuProgressionAligned=1;continue;}
+  // Use the pre-calendar-migration version of this very month, not the adjacent month.
+  const source=backups.flatMap(b=>b.months||[]).find(x=>monthDateKey(x)===key&&x.riuFullWeeks!==1);
+  const old=source||m,mondays=cycleDates(key);
+  (manager.progressionBackups??=[]).push({at:new Date().toISOString(),month:clone(m)});
+  for(let di=0;di<5;di++){
+   const d=m.days[di],original=(old.days[di].riuWeeks||[]).filter(w=>w&&w.date.startsWith(key+'-'));
+   const fallback=original.length?original[0]:null;
+   const rows=mondays.map((mon,wi)=>{
+    // Preserve the month-specific exercise choices and ordinal progression.
+    const n=original.length, total=mondays.length;
+    const idx=total===n?wi:wi===total-1?n-1:Math.min(wi,Math.max(0,n-2));
+    const seed=original[idx]||fallback;
+    const w=seed?clone(seed):curatedWeek(BLOCKS[mi].days[di],mi,Math.min(wi,BLOCKS[mi].weeks.length-1),di,wi,total);
+    if(!seed||total!==n){
+     const q=progressiveDose(mi,wi,total);
+     w.progression=q.scale;w.mainDose=q.main;w.accessoryDose=q.accessory;
+     w.riuDoses??={};w.riuDoses.main=q.main;w.riuDoses.strength=w.strength.map(()=>q.accessory);
+    }
+    w.date=datePlus(mon,di);w.week=wi+1;w.monthIndex=mi;return w;
+   });
+   d.riuWeeks=rows;d.weeks=rows.map(w=>w.progression||'');applyWeek(d,0);
+  }
+  const sat=m.days[5],original=(old.days[5].saturdayWeeks||[]).filter(w=>w?.plan&&w.date.startsWith(key+'-'));
+  const current=sat.saturdayWeeks||[];
+  sat.saturdayWeeks=mondays.map((mon,wi)=>{
+   const date=datePlus(mon,5),seed=original[wi]||current.find(w=>w.date===date&&!original.length)||newMonth(key).days[5].saturdayWeeks[wi];
+   const w=clone(seed);w.date=date;w.week=wi+1;w.plan.date=date;w.plan.week=wi+1;if(w.plan.riuWeekEditor)w.plan.riuWeekEditor.date=date;return w;
+  });
+  sat.saturdaySelectedWeek=0;const first=sat.saturdayWeeks[0];if(first){sat.saturdayPlan=clone(first.plan);sat.cardio=clone(first.cardio||[]);sat.cardioFormat=first.cardioFormat||'';sat.cardioDose=first.cardioDose||'';}
+  m.riuProgressionAligned=1;
+ }
+ return true;
+}
+
 const managedRender=render;
 render=function(...args){
  normalizeMonths();
  fullWeekMigration();
+ alignCycleProgression();
  if(!data.months.length){if(view==='session')view='meso';if(view==='meso'){$('#app').innerHTML='<div class="panel"><h2>No hi ha mesocicles</h2><button class="btn primary" data-riu-month-add>+ Afegir mesocicle</button><button type="button" class="btn" data-riu-undo-month>↶ Desfer eliminació</button><button type="button" class="btn" data-riu-month-trash>Paperera</button></div>';nav();return;}}
  else monthIx=Math.max(0,Math.min(monthIx,data.months.length-1));
  return managedRender.apply(this,args);
@@ -5241,6 +5286,7 @@ document.addEventListener('click',ev=>{
 },true);
 normalizeMonths();
 fullWeekMigration();
+ alignCycleProgression();
 
 window.RIUDefinitiu={version:()=>data.riuSixMonths?.version,count:()=>data.months.slice(0,6).reduce((n,m)=>n+m.days.slice(0,5).reduce((s,d)=>s+(d.riuWeeks?.filter(Boolean).length||0),0),0),monthWeekCounts:()=>data.months.slice(0,6).map(m=>m.days[0].riuWeeks?.length||0),session:(mi,di,wi)=>clone(data.months[mi]?.days[di]?.riuWeeks?.[wi]||null),catalog:()=>data.exercises.length,exportCSV:()=>exportSessions('csv')};
 if(view==='macro'||view==='meso'||view==='session')render();
