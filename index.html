@@ -1051,43 +1051,55 @@ function renderCatalog(){
  <div id="catCards" class="catalog-list">${catalogCards()}</div>${xs.length>catalogShown?`<div class="actions" style="justify-content:center;margin-top:14px"><button class="btn primary" data-action="cat-more">Veure més exercicis (${xs.length-catalogShown} pendents)</button></div>`:''}`;
 }
 function renderMotor(){let found=data.motor.filter(x=>(!motorFamily||x.family===motorFamily)&&(!motorSearch||norm(x.name+' '+x.skill).includes(norm(motorSearch))));return `<div class="actions"><div class="grow"><h1 class="page-title">Habilitats motrius bàsiques</h1><p class="lead">Tres famílies: locomoció, estabilitat i control corporal, i manipulació d'objectes.</p></div><button class="btn primary" data-action="add-hmb">+ Afegir tasca</button></div><div class="filters"><input id="motorSearch" placeholder="Cerca habilitats i tasques" value="${e(motorSearch)}"><select id="motorFamily"><option value="">Totes les famílies</option>${FAMILIES.map(f=>`<option value="${e(f)}" ${f===motorFamily?'selected':''}>${e(f)}</option>`).join('')}</select></div><div id="motorCards" class="catalog-list">${found.map(x=>`<button class="item-card" data-action="detail" data-kind="motor" data-id="${e(x.id)}"><div class="thumb">${img(x)}</div><div class="body"><div class="name">${e(x.name)}</div><div class="meta">${e(x.family)} · ${e(x.skill)}</div></div><span class="pill green">Nivell ${e(x.level)}</span></button>`).join('')}</div>`}
+const RIU_SESSION_PATTERN_FILTERS=['Empenta (totes)','Tracció (totes)',...PATTERNS,'Potència'];
+function riuCardioPatternExtras(ex){
+ const n=String(ex.name||'').trim();
+ const tags=[];
+ if(/^(?:Push-Up|Incline Push-Up|Medicine Ball Chest Pass and Catch|Shadow Boxing)$/i.test(n))tags.push('Empenta horitzontal');
+ if(/^(?:Ring Row|Seated Cable Row|Rower|Row Ergometer 250 M|Row Ergometer 500 M|Rowing Ergometer Intervals|Easy Technique Row)$/i.test(n))tags.push('Tracció horitzontal');
+ if(/^(?:Lat Pulldown|Neutral-Grip Lat Pulldown|Pull-Up|Assisted Pull-Up|Banded Pull-Up)$/i.test(n))tags.push('Tracció vertical');
+ if(/^(?:Bodyweight Squat|Step-Up|Burpee Box Step-Up|Wall Ball|Light Medicine Ball Wall Ball)$/i.test(n)||/thruster|cluster|squat.to.press/i.test(n))tags.push('Dominant de genoll');
+ if(/thruster|cluster|wall ball|clean and press|step.up to press|squat.to.press|devil press/i.test(n))tags.push('Empenta vertical');
+ if(/swing|hang clean|snatch/i.test(n))tags.push('Dominant de maluc');
+ return tags;
+}
+function riuSessionBlockMatches(ex,kind){
+ const use={mobility:'Mobilitat',activation:'Activació',main:'Força',strength:'Força',cardio:'Cardio'}[kind];
+ if(!use)return false;
+ if((ex.uses||[]).includes(use))return true;
+ if(!Array.isArray(ex.uses)&&(use===ex.block||(use==='Cardio'&&ex.block==='Condicionament')))return true;
+ if(kind!=='cardio')return false;
+ // Exercicis ja emprats als circuits RIU, que també admeten una dosi metabòlica adaptada.
+ return ex.block==='Condicionament'||/^(?:Push-Up|Incline Push-Up|Ring Row|Seated Cable Row|Lat Pulldown|Neutral-Grip Lat Pulldown|Bodyweight Squat|Glute Bridge Hold with Dumbbell Floor Press|Step-Up|Passive Dead Hang)$/i.test(ex.name||'');
+}
+function riuSessionPatternMatches(ex,pattern,kind){
+ if(!pattern)return true;
+ if(pattern==='Empenta (totes)')return ['Empenta horitzontal','Empenta vertical'].some(p=>riuSessionPatternMatches(ex,p,kind));
+ if(pattern==='Tracció (totes)')return ['Tracció horitzontal','Tracció vertical'].some(p=>riuSessionPatternMatches(ex,p,kind));
+ if(pattern==='Potència')return riuMethodTags(ex).includes('Potència');
+ return riuPatternMatches(ex,pattern)||(kind==='cardio'&&riuCardioPatternExtras(ex).includes(pattern));
+}
+function riuSessionPatternOptions(selected=''){return '<option value="">Tots els patrons</option>'+RIU_SESSION_PATTERN_FILTERS.map(p=>`<option value="${e(p)}" ${p===selected?'selected':''}>${e(p)}</option>`).join('');}
+function riuSessionPatternCaption(ex,kind){return PATTERNS.filter(p=>riuSessionPatternMatches(ex,p,kind)).join(' · ')||'Sense patró específic';}
 function pickerList(){
  if(!picker)return[];
- const d=getDay(),k=picker.kind;
- let xs=[];
- if(k==='hmb'){
-  xs=data.motor.filter(x=>!d.family||d.family==='Les tres famílies'||x.family===d.family).map(x=>({...x,_type:'motor'}));
- }else{
-  xs=data.exercises.filter(x=>{
-   const uses=x.uses||[];
-   if(k==='mobility')return uses.includes('Mobilitat');
-   if(k==='activation')return uses.includes('Activació');
-   if(k==='main')return (x.uses||[]).includes('Força')&&(!d.pattern||riuPatternMatches(x,d.pattern));
-   if(k==='strength')return uses.includes('Força');
-   if(k==='cardio')return uses.includes('Cardio')||x.block==='Condicionament';
-   return true;
-  }).map(x=>({...x,_type:'ex'}));
- }
- if(picker.onlyRelated&&k!=='main'&&k!=='hmb'&&PATTERNS.includes(d.pattern))
-  xs=xs.filter(x=>riuPatternMatches(x,d.pattern));
- const q=norm($('#pickerQuery')?.value||'');
+ const d=getDay(),k=picker.kind,q=norm($('#pickerQuery')?.value||'');
+ let xs=k==='hmb'?data.motor.filter(x=>!d.family||d.family==='Les tres famílies'||x.family===d.family).map(x=>({...x,_type:'motor'})):data.exercises.filter(x=>riuSessionBlockMatches(x,k)&&riuSessionPatternMatches(x,picker.pattern,k)).map(x=>({...x,_type:'ex'}));
  xs=xs.filter(x=>!q||norm([x.name,x.sub,x.skill,x.pattern].join(' ')).includes(q));
  if(picker.method)xs=xs.filter(x=>x._type==='ex'&&riuMethodTags(x).includes(picker.method));
- if(picker.material)xs=xs.filter(x=>x._type==='ex'&&(window.RIUMaterialEngine?.materialTags(x)||[]).includes(picker.material));
- if(k!=='main'&&k!=='hmb'&&PATTERNS.includes(d.pattern))
-  xs.sort((a,b)=>Number(riuPatternMatches(b,d.pattern))-Number(riuPatternMatches(a,d.pattern))||a.name.localeCompare(b.name,'ca'));
- else xs.sort((a,b)=>a.name.localeCompare(b.name,'ca'));
- return xs;
+ if(picker.material)xs=xs.filter(x=>x._type==='ex'&&(window.RIUMaterialEngine?.materialTags(x)||x.equipmentTags||[]).includes(picker.material));
+ return xs.sort((a,b)=>a.name.localeCompare(b.name,'ca'));
 }
 function openPicker(kind,field,idx){
- picker={kind,field,idx,onlyRelated:false,material:'',method:''};
- const d=getDay(),allowRelated=kind!=='main'&&kind!=='hmb'&&PATTERNS.includes(d.pattern);
+ const d=getDay();
+ picker={kind,field,idx,pattern:['mobility','activation','main'].includes(kind)&&PATTERNS.includes(d.pattern)?d.pattern:'',material:'',method:''};
  $('#modal').innerHTML=`<div class="overlay" data-action="outside"><div class="modal"><div class="modalhead"><h3>Selecciona ${kind==='hmb'?'una tasca motriu':'un exercici'}</h3><button class="close" data-action="close">×</button></div><div class="modalbody">
+ ${kind!=='hmb'?`<div class="input-row"><label for="pickerPattern">Patró de moviment · ${e({mobility:'Mobilitat',activation:'Activació',main:'Força',strength:'Força',cardio:'Cardio'}[kind])}</label><select id="pickerPattern">${riuSessionPatternOptions(picker.pattern)}</select></div>`:''}
  <input id="pickerQuery" autofocus style="width:100%" placeholder="Escriu per cercar..."/>
  ${kind!=='hmb'?`<div class="input-row" style="margin-top:9px"><label for="pickerMaterial">Filtrar també per material</label><select id="pickerMaterial"><option value="">Tot el material</option>${(window.RIUMaterialEngine?.CATEGORIES||[]).map(v=>`<option value="${e(v)}" ${v===picker.material?'selected':''}>${e(v)}</option>`).join('')}</select></div>`:''}
  ${kind!=='hmb'?`<div class="input-row"><label for="pickerMethod">Mètode</label><select id="pickerMethod">${riuMethodOptions(picker.method)}</select></div>`:''}
- <div class="picker-toolbar"><div class="mini" id="pickerCount"></div>${allowRelated?`<label><input type="checkbox" id="pickerRelevant"> Només relacionats amb ${e(d.pattern)}</label>`:''}</div>
- <div class="mini" style="margin-top:8px">${kind==='main'?'Exercicis principals classificats com a '+e(d.pattern):kind==='hmb'?'Família: '+e(d.family):'Els exercicis relacionats amb el patró surten primer.'}</div>
+ <div class="picker-toolbar"><div class="mini" id="pickerCount"></div></div>
+ <div class="mini" style="margin-top:8px">${kind==='hmb'?'Família: '+e(d.family):'Només es mostren exercicis del bloc i del patró seleccionats. Pots canviar el patró sense modificar la sessió.'}</div>
  <div id="pickerList" class="chooselist"></div></div></div></div>`;
  drawPicker();
  $('#pickerQuery')?.focus();
@@ -1095,7 +1107,7 @@ function openPicker(kind,field,idx){
 function drawPicker(){
  const arr=pickerList();
  const cnt=$('#pickerCount');if(cnt)cnt.textContent=arr.length+' exercicis disponibles';
- $('#pickerList').innerHTML=arr.slice(0,180).map(x=>`<button class="chooserow" data-action="choose" data-id="${e(x.id)}" data-name="${e(x.name)}"><span class="photo-picker-thumb">${img(x)}</span><span><strong>${e(x.name)}</strong><div class="mini">${e(x._type==='motor'?x.family+' · '+x.skill:meta(x))}</div>${x._type==='ex'?`<div class="mini">${e(riuMethodTags(x).join(' · '))}</div>`:''}</span>${x._type==='ex'&&(x.relatedPatterns||[]).includes(getDay().pattern)&&picker.kind!=='main'?'<span class="rel-pill">Relacionat</span>':''}<span class="pill ${x.status==='No disponible'?'warn':'grey'}">${e(x.status||x.origin||'')}</span></button>`).join('')||'<div class="empty">Sense resultats. Desmarca el filtre de patró si està activat o cerca un altre nom.</div>';
+ $('#pickerList').innerHTML=arr.slice(0,180).map(x=>`<button class="chooserow" data-action="choose" data-id="${e(x.id)}" data-name="${e(x.name)}"><span class="photo-picker-thumb">${img(x)}</span><span><strong>${e(x.name)}</strong><div class="mini">${e(x._type==='motor'?x.family+' · '+x.skill:meta(x))}</div>${x._type==='ex'?`<div class="mini">${e(riuMethodTags(x).join(' · '))}</div>`:''}</span>${x._type==='ex'&&(x.relatedPatterns||[]).includes(getDay().pattern)&&picker.kind!=='main'?'<span class="rel-pill">Relacionat</span>':''}<span class="pill ${x.status==='No disponible'?'warn':'grey'}">${e(x.status||x.origin||'')}</span></button>`).join('')||'<div class="empty">Sense resultats. Canvia el patró, el material o el mètode, o escull «Tots els patrons».</div>';
 }
 function openDetail(kind,id){
  detail={kind,id};
@@ -1447,7 +1459,7 @@ window.addEventListener('change',async ev=>{const el=ev.target;if(el.id==='dayMo
  if(el.dataset.sectionToggle){getDay().showSections[el.dataset.sectionToggle]=el.checked;save();render();return}
  if(el.dataset.slotkind!==undefined){changeSlotType(Number(el.dataset.slotkind),el.value);return}
  if(el.id==='monthsel'){monthIx=Number(el.value);dayIx=0;return render()}if(el.dataset.field){const field=el.dataset.field;let value=el.value;editField(field,value,el.dataset.index===undefined?null:Number(el.dataset.index));if(field==='pattern'){save();render()}return}
- if(el.id==='pickerRelevant'){picker.onlyRelated=el.checked;drawPicker();return}if(el.id==='pickerMaterial'&&picker){picker.material=el.value;drawPicker();return}if(el.id==='pickerMethod'&&picker){picker.method=el.value;drawPicker();return}if(el.id==='catMethod'){catalogMethod=el.value;catalogShown=200;render();return}if(el.id==='catBlock'){catalogBlock=el.value;catalogShown=200;render();return}if(el.id==='catPattern'){catalogPattern=el.value;catalogShown=200;render();return}if(el.id==='catMaterial'){catalogMaterial=el.value;catalogShown=200;render();return}if(el.id==='catAvailability'){catalogAvailability=el.value;catalogShown=200;render();return}if(el.id==='motorFamily'){motorFamily=el.value;render();return}
+ if(el.id==='pickerPattern'&&picker){picker.pattern=el.value;drawPicker();return}if(el.id==='pickerMaterial'&&picker){picker.material=el.value;drawPicker();return}if(el.id==='pickerMethod'&&picker){picker.method=el.value;drawPicker();return}if(el.id==='catMethod'){catalogMethod=el.value;catalogShown=200;render();return}if(el.id==='catBlock'){catalogBlock=el.value;catalogShown=200;render();return}if(el.id==='catPattern'){catalogPattern=el.value;catalogShown=200;render();return}if(el.id==='catMaterial'){catalogMaterial=el.value;catalogShown=200;render();return}if(el.id==='catAvailability'){catalogAvailability=el.value;catalogShown=200;render();return}if(el.id==='motorFamily'){motorFamily=el.value;render();return}
  if(el.id==='photoFile'&&el.files?.[0]&&detail){const obj=detail.kind==='motor'?data.motor.find(x=>x.id===detail.id):data.exercises.find(x=>x.id===detail.id);try{const ok=await saveUploadedPhoto(obj,await uploadPhoto(el.files[0]));if(!ok){toast('No s’ha pogut desar la foto. Prova una imatge més petita o exporta les dades.');return}render();openDetail(detail.kind,detail.id);toast('Fotografia desada i vinculada a totes les sessions. Fes una còpia JSON.')}catch(ex){toast('No s’ha pogut processar la fotografia.')}return;}
 });
 window.addEventListener('input',ev=>{const el=ev.target;if(el.dataset.macroObjective!==undefined){const m=data.months[Number(el.dataset.macroObjective)];if(m){m.objective=el.value;save()}return}if(el.id==='pickerQuery')return drawPicker();if(el.id==='catSearch'){catalogSearch=el.value;catalogShown=200;const pos=el.selectionStart,old=window.scrollY;render();$('#catSearch')?.focus();$('#catSearch')?.setSelectionRange(pos,pos);window.scrollTo(0,old);return;}if(el.dataset.field){const ix=el.dataset.index===undefined?null:Number(el.dataset.index);editField(el.dataset.field,el.value,ix)}});
@@ -2014,7 +2026,7 @@ let gngMonth=0;let gngOpen=new Set();
 const ge=escapeHTML;
 function gngDate(iso){return iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4);}
 function gngChoices(block){const defaults=new Set();for(let i=0;i<6;i++)for(let d=0;d<5;d++)for(const r of gngPreset(i,0,d).blocks[block]||[])defaults.add(r.name);const b={mobility:'mobilitat',activation:'activacio',main:'forca',strength:'forca',cardio:'cardio'}[block];for(const e of data.exercises)if(b&&e.riu9?.block===b&&(e.riu9?.links?.senior?.length||e.riu9?.links?.fragilitat?.length))defaults.add(e.name);return [...new Set([...defaults].map(n=>window.RIUCatalogClean?.canonName(n)||n))].filter(n=>!window.RIUCatalogClean?.deleted(n)).sort((a,b)=>a.localeCompare(b,'ca'));}
-function gngBlock(iso,key,label,mins,rows){return `<div class="riu-month-block"><h5>${ge(label)} · ${mins} min</h5><div class="riu-month-block-head"><span>Exercici</span><span>Sèries / reps / temps</span></div>${rows.map((r,i)=>`<div class="riu-month-exrow"><div class="riu-exercise-choice"><input aria-label="Exercici" list="gng-list-${key}" data-gng-field="name" data-gng-date="${iso}" data-gng-block="${key}" data-gng-index="${i}" value="${ge(r.name)}"><button type="button" class="riu-exercise-remove" data-gng-action="remove" data-gng-date="${iso}" data-gng-block="${key}" data-gng-index="${i}" aria-label="Eliminar exercici">×</button></div><input aria-label="Dosificació" data-gng-field="dose" data-gng-date="${iso}" data-gng-block="${key}" data-gng-index="${i}" value="${ge(r.dose)}"></div>`).join('')}<button type="button" class="riu-exercise-add" data-gng-action="add" data-gng-date="${iso}" data-gng-block="${key}">+ Afegir exercici</button></div>`;}
+function gngBlock(iso,key,label,mins,rows){return `<div class="riu-month-block"><h5>${ge(label)} · ${mins} min</h5><div class="riu-month-block-head"><span>Exercici</span><span>Sèries / reps / temps</span></div>${rows.map((r,i)=>`<div class="riu-month-exrow"><div class="riu-exercise-choice"><input aria-label="Exercici" list="gng-list-${key}" data-gng-field="name" data-gng-date="${iso}" data-gng-block="${key}" data-gng-index="${i}" value="${ge(r.name)}">${key!=='cool'?`<button type="button" class="riu-exercise-dropdown" data-riu-exercise-pick="${ge(key)}" aria-label="Filtrar exercicis per patró de moviment">Patró ▾</button>`:''}<button type="button" class="riu-exercise-remove" data-gng-action="remove" data-gng-date="${iso}" data-gng-block="${key}" data-gng-index="${i}" aria-label="Eliminar exercici">×</button></div><input aria-label="Dosificació" data-gng-field="dose" data-gng-date="${iso}" data-gng-block="${key}" data-gng-index="${i}" value="${ge(r.dose)}"></div>`).join('')}<button type="button" class="riu-exercise-add" data-gng-action="add" data-gng-date="${iso}" data-gng-block="${key}">+ Afegir exercici</button></div>`;}
 function gngCard(mi,wi,{iso,di}){const p=gngSession(mi,wi,di,iso),main=p.blocks.main[0]||{};return `<details class="riu-month-day" data-gng-card="${iso}" ${gngOpen.has(iso)?'open':''}><summary><span class="riu-month-dayname">${GNG_DAYS[di]} · ${gngDate(iso).slice(0,5)}</span><span class="riu-month-pattern">${ge(p.focus)}</span><strong>${ge(main.name||'Sense exercici principal')}</strong><small>${ge(main.dose||'')} · Editar tota la sessió</small></summary><div class="riu-month-day-body"><p class="riu-month-small">60’ · 5’ mobilitat · 10’ activació i equilibri · 30’ força · 10’ cardio · 5’ retorn a la calma.</p>${GNG_BLOCKS.map(([key,label,mins])=>gngBlock(iso,key,label,mins,p.blocks[key])).join('')}<div class="riu-month-methods">${[['pattern','Patró principal'],['focus','Objectiu del dia'],['method','Mètode de força i organització'],['cardioFormat','Format de cardio'],['progression','Progressió de la setmana'],['adaptations','Adaptacions / regressions']].map(([key,label])=>`<label>${label}<textarea rows="2" data-gng-field="${key}" data-gng-date="${iso}">${ge(p[key])}</textarea></label>`).join('')}</div><div class="riu-copy-actions"><button type="button" class="btn small riu-copy-button" data-gng-action="copy" data-gng-date="${iso}">⧉ Copiar aquest ${GNG_DAYS[di]} a les altres setmanes</button><small>La còpia substitueix les sessions del mateix dia dins del mes.</small></div><button type="button" class="btn small riu-print-button" data-gng-action="print" data-gng-date="${iso}">Imprimir aquest dia</button> <button type="button" class="btn small" data-gng-action="reset" data-gng-date="${iso}">Restablir sessió</button><span class="riu-month-save" role="status">Desat automàticament quan surts del camp</span></div></details>`;}
 function renderSenior(){const mi=gngMonth,weeks=gngCalendar(mi);return `<div class="riu-month-editor-head"><h1 class="page-title">Mesocicle Gent Gran · ${GNG_MONTHS[mi]} 2027</h1><label>Selecciona el mes<select id="gngMonth">${GNG_MONTHS.map((m,i)=>`<option value="${i}" ${mi===i?'selected':''}>${m} 2027</option>`).join('')}</select></label></div><section class="riu-month-overview panel"><div class="riu-month-heading"><div><div class="kicker">RIU · GENT GRAN</div><h2>${GNG_GOALS[mi]}</h2><p>5 dies disponibles · sessions de 60 minuts · força, equilibri, coordinació i autonomia. Tres dies de força global (dl, dc, dv); dt i dj treball complementari de menor càrrega. La freqüència real i el descans s’ajusten a cada persona.</p></div><div class="actions"><span class="pill green">${weeks.length} setmanes · ${weeks.flat().length} sessions</span><button class="btn primary" data-gng-print-weeks="all">Imprimir / PDF mes complet</button></div></div><p class="r9hint">Proposta per a persones grans ambulants, amb adaptacions segons capacitat, risc de caigudes i indicacions sanitàries. Suports fixos i cadires estables, supervisió propera, cap prova màxima ni exercici a la fallada. Aturar davant dolor toràcic, mareig, dispnea inhabitual o símptomes nous. La potència funcional (abril) només amb tècnica i tolerància suficients; sense salts obligatoris.</p>${weeks.map((row,wi)=>`<section class="riu-month-week"><div class="riu-month-week-top"><h3>Setmana ${wi+1} · ${GNG_PROGRESS[wi].split(' · ')[0]}</h3><span>${gngDate(row[0].iso)} – ${gngDate(row.at(-1).iso)}</span><button class="btn small" data-gng-print-weeks="${wi}">Imprimir setmana</button></div><div class="riu-month-days">${row.map(d=>gngCard(mi,wi,d)).join('')}</div></section>`).join('')}${GNG_BLOCKS.map(([b])=>`<datalist id="gng-list-${b}">${gngChoices(b).map(n=>`<option value="${ge(n)}"></option>`).join('')}</datalist>`).join('')}<div class="riu-month-footer"><strong>Autodesat independent:</strong> les sessions funcionals no es modifiquen. <span id="gngSaved" role="status">Desa els canvis en aquest navegador.</span><p>Valoració orientativa: 30 s Chair Stand, Timed Up and Go, velocitat de marxa i equilibri amb supervisió segons nivell. No registrar dades personals aquí. Activitat aeròbica complementària fora de classe segons tolerància. <a href="https://www.ncbi.nlm.nih.gov/sites/books/NBK566046/?report=reader" target="_blank" rel="noopener noreferrer">OMS · recomanacions d’activitat física</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9523684/" target="_blank" rel="noopener noreferrer">Guia internacional de prevenció de caigudes</a>.</p></div></section>`;}
 document.addEventListener('click',ev=>{const t=ev.target.closest?.('[data-gng-print-weeks]');if(!t)return;ev.preventDefault();document.activeElement?.blur();const mi=gngMonth,rows=gngCalendar(mi);window.RIUPrintWeeks('Gent Gran',GNG_MONTHS[mi]+' 2027',rows.map((row,wi)=>({index:wi,days:row.map(({iso,di})=>{const p=gngSession(mi,wi,di,iso);return {date:iso,label:GNG_DAYS[di],pattern:p.focus,blocks:[p.blocks.mobility,p.blocks.activation,[...p.blocks.main,...p.blocks.strength],[...p.blocks.cardio,...p.blocks.cool]],method:p.method,cardio:p.cardioFormat,progress:p.progression,adapt:p.adaptations}}),sats:[]})),t.dataset.gngPrintWeeks);},true);
@@ -4770,7 +4782,7 @@ function ensureWeekDoses(w){
 function editorCell(mi,di,wi,block,idx,exercise,dose){
  const base=`data-riu-month-mi="${mi}" data-riu-month-di="${di}" data-riu-month-wi="${wi}" data-riu-month-block="${block}"`;
  const index=idx===null?'':` data-riu-month-index="${idx}"`;
- return `<div class="riu-month-exrow"><div class="riu-exercise-choice"><input type="text" aria-label="Exercici de ${esc(block)}" ${base}${index} data-riu-month-kind="exercise" value="${inputEscape(exercise)}"/><button type="button" class="riu-exercise-dropdown" data-riu-exercise-pick="${esc(block)}" title="Escollir exercici del bloc i patró de moviment" aria-label="Obrir desplegable d'exercicis">▾</button><button type="button" class="riu-exercise-remove" data-riu-remove-exercise="${mi}:${di}:${wi}:${block}:${idx===null?'main':idx}" title="${block==='main'?'Buidar exercici principal':'Eliminar aquest exercici'}" aria-label="${block==='main'?'Buidar exercici principal':'Eliminar aquest exercici'}">×</button></div><input type="text" class="riu-month-dose" aria-label="Sèries, repeticions o temps" ${base}${index} data-riu-month-kind="dose" value="${inputEscape(dose)}"/></div>`;
+ return `<div class="riu-month-exrow"><div class="riu-exercise-choice"><input type="text" aria-label="Exercici de ${esc(block)}" ${base}${index} data-riu-month-kind="exercise" value="${inputEscape(exercise)}"/><button type="button" class="riu-exercise-dropdown" data-riu-exercise-pick="${esc(block)}" title="Escollir exercici del bloc i patró de moviment" aria-label="Filtrar exercicis per patró de moviment">Patró ▾</button><button type="button" class="riu-exercise-remove" data-riu-remove-exercise="${mi}:${di}:${wi}:${block}:${idx===null?'main':idx}" title="${block==='main'?'Buidar exercici principal':'Eliminar aquest exercici'}" aria-label="${block==='main'?'Buidar exercici principal':'Eliminar aquest exercici'}">×</button></div><input type="text" class="riu-month-dose" aria-label="Sèries, repeticions o temps" ${base}${index} data-riu-month-kind="dose" value="${inputEscape(dose)}"/></div>`;
 }
 function strengthLayout(w){return ['stations','principal','ab','free'].includes(w.strengthLayout)?w.strengthLayout: w.format==='ab12'?'ab':w.format==='time90'||w.format==='time60'||w.format==='reps'?'stations':'principal'}
 function strengthLabel(w,i){const mode=strengthLayout(w),n=1+w.strength.length,cut=Math.ceil(n/2);return mode==='stations'?'Estació '+(i+1):mode==='ab'?(i<cut?'A'+(i+1):'B'+(i-cut+1)):mode==='principal'?(i===0?'Principal':'Complementari '+i):''}
@@ -5011,51 +5023,29 @@ let activeMonthPicker=null;
 function closeMonthPicker(){activeMonthPicker?.remove();activeMonthPicker=null}
 function pickerCatalog(block){
  riuMethodLibrary();
- return data.exercises.filter(ex=>{
-  const uses=ex.uses||[];
-  if(block==='mobility')return uses.includes('Mobilitat')||ex.block==='Mobilitat';
-  if(block==='activation')return uses.includes('Activació')||ex.block==='Activació';
-  if(block==='main'||block==='strength')return uses.includes('Força')||ex.block==='Força';
-  return uses.includes('Cardio')||ex.block==='Condicionament'||ex.block==='Potència / integració';
- }).sort((a,b)=>a.name.localeCompare(b.name,'ca'));
+ return data.exercises.filter(ex=>riuSessionBlockMatches(ex,block)).sort((a,b)=>a.name.localeCompare(b.name,'ca'));
 }
-function exerciseMatchesPattern(ex,pattern,block){
- if(!pattern)return true;
- const tags=[ex.pattern,...(ex.relatedPatterns||[])].filter(Boolean);
- if(['Integració','Control del tronc / planxes'].includes(pattern))return riuPatternMatches(ex,pattern);
- if(tags.some(x=>norm(x)===norm(pattern)))return true;
- // Alguns exercicis de mobilitat són transversals i no tenen patró etiquetat.
- // Classifiquem les seves articulacions / gestos perquè també siguin cercables.
- if(block!=='mobility'&&block!=='activation')return false;
- const name=norm(ex.name);
- const terms={
-  'Dominant de genoll':['ankle','knee','squat','quadriceps','adductor','calf','lunge','dorsiflexion'],
-  'Dominant de maluc':['hip','glute','psoas','flexor','hinge','hamstring','pelvic','90/90'],
-  'Empenta horitzontal':['chest','thoracic','shoulder','scapul','band pull','wall slide','wrist'],
-  'Empenta vertical':['shoulder','scapul','thoracic','wall slide','pass-through','wrist','lat'],
-  'Tracció horitzontal':['thoracic','scapul','shoulder','band pull','retraction','row'],
-  'Tracció vertical':['thoracic','scapul','shoulder','pass-through','downward dog','lat']
- };
- return (terms[pattern]||[]).some(token=>name.includes(norm(token)));
-}
+function exerciseMatchesPattern(ex,pattern,block){return riuSessionPatternMatches(ex,pattern,block);}
 function openMonthPicker(button){
- const row=button.closest('.riu-month-exrow'),field=row?.querySelector('.riu-exercise-choice input[type="text"]');
+ const row=button.closest('.riu-month-exrow'),field=row?.querySelector('.riu-exercise-choice input');
  if(!row||!field)return;
  closeMonthPicker();
  const block=button.dataset.riuExercisePick,catalog=pickerCatalog(block);
  const allMaterials=[...new Set(catalog.flatMap(ex=>window.RIUMaterialEngine?.materialTags?.(ex)||ex.equipmentTags||[]))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ca'));
  const mi=Number(field.dataset.riuMonthMi),di=Number(field.dataset.riuMonthDi),wi=Number(field.dataset.riuMonthWi);
- const currentPattern=field.dataset.riuMonthKind&&['mobility','activation','main'].includes(block)?getEditWeek(mi,di,wi)?.pattern:'';
+ const senior=!!field.dataset.gngField;
+ const dayPattern=senior?'':getEditWeek(mi,di,wi)?.pattern;
+ const currentPattern=['mobility','activation','main'].includes(block)&&PATTERNS.includes(dayPattern)?dayPattern:'';
  const labels={mobility:'Mobilitat',activation:'Activació',main:'Força principal',strength:'Força complementària',cardio:'Cardio'};
- const panel=document.createElement('div');panel.className='riu-picker-popup';
- panel.innerHTML=`<div class="riu-picker-header"><b>${esc(labels[block]||'Cardio')} · Biblioteca</b><button type="button" data-riu-close-picker aria-label="Tancar">×</button></div><input type="search" placeholder="Cerca pel nom..." aria-label="Cercar exercici"/><label class="riu-picker-filter">Patró de moviment<select data-riu-filter-pattern aria-label="Filtrar per patró de moviment"><option value="">Tots els patrons</option>${PATTERNS.map(p=>`<option value="${esc(p)}" ${p===currentPattern?'selected':''}>${esc(p)}</option>`).join('')}</select></label><label class="riu-picker-filter">Material<select data-riu-filter-material aria-label="Filtrar per material"><option value="">Tot el material</option>${allMaterials.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></label><label class="riu-picker-filter">Mètode<select data-riu-filter-method aria-label="Filtrar per mètode">${riuMethodOptions()}</select></label><small class="riu-picker-count" role="status"></small><div class="riu-picker-results"></div>`;
- row.querySelector('.riu-exercise-choice').appendChild(panel);activeMonthPicker=panel;
+ const panel=document.createElement('div');panel.className='riu-picker-popup riu-pattern-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Biblioteca · patró de moviment');
+ panel.innerHTML=`<div class="riu-picker-header"><b>${esc(labels[block]||'Cardio')} · Biblioteca</b><button type="button" data-riu-close-picker aria-label="Tancar">×</button></div><label class="riu-picker-filter">Patró de moviment<select data-riu-filter-pattern aria-label="Filtrar per patró de moviment">${riuSessionPatternOptions(currentPattern)}</select></label><small class="mini">Exercicis del bloc i patró seleccionats. ${senior?'Escull variants adequades al nivell de Gent Gran.':''}</small><input type="search" placeholder="Cerca pel nom..." aria-label="Cercar exercici"/><label class="riu-picker-filter">Material<select data-riu-filter-material aria-label="Filtrar per material"><option value="">Tot el material</option>${allMaterials.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></label><label class="riu-picker-filter">Mètode<select data-riu-filter-method aria-label="Filtrar per mètode">${riuMethodOptions()}</select></label><small class="riu-picker-count" role="status"></small><div class="riu-picker-results"></div>`;
+ document.body.appendChild(panel);activeMonthPicker=panel;
  const query=panel.querySelector('input[type="search"]'),material=panel.querySelector('[data-riu-filter-material]'),pattern=panel.querySelector('[data-riu-filter-pattern]'),method=panel.querySelector('[data-riu-filter-method]'),results=panel.querySelector('.riu-picker-results'),count=panel.querySelector('.riu-picker-count');
  const update=()=>{
   const needle=norm(query.value),wanted=material.value;
   const matches=catalog.filter(ex=>!needle||norm(ex.name).includes(needle)).filter(ex=>exerciseMatchesPattern(ex,pattern.value,block)).filter(ex=>!wanted||(window.RIUMaterialEngine?.materialTags?.(ex)||ex.equipmentTags||[]).includes(wanted)).filter(ex=>!method.value||riuMethodTags(ex).includes(method.value));
-  count.textContent=`${matches.length} exercicis disponibles${matches.length>48?' · Mostrant els primers 48':''}`;
-  results.innerHTML=matches.length?matches.slice(0,48).map(ex=>`<button type="button" class="riu-picker-result" data-exercise="${esc(ex.name)}"><strong>${esc(ex.name)}</strong><small>${esc((window.RIUMaterialEngine?.materialTags?.(ex)||ex.equipmentTags||[]).join(' · '))}</small><small>${esc(riuMethodTags(ex).join(' · '))}</small></button>`).join(''):'<p class="mini">No hi ha exercicis amb aquests filtres. Prova «Tots els patrons» o un altre material.</p>';
+  count.textContent=`${matches.length} exercicis disponibles${matches.length>180?' · Mostrant els primers 180 · acota la cerca':''}`;
+  results.innerHTML=matches.length?matches.slice(0,180).map(ex=>`<button type="button" class="riu-picker-result" data-exercise="${esc(ex.name)}"><strong>${esc(ex.name)}</strong><small>${esc((window.RIUMaterialEngine?.materialTags?.(ex)||ex.equipmentTags||[]).join(' · '))}</small><small>${esc(riuSessionPatternCaption(ex,block))}</small><small>${esc(riuMethodTags(ex).join(' · '))}</small></button>`).join(''):'<p class="mini">No hi ha exercicis amb aquests filtres. Prova «Tots els patrons» o un altre material.</p>';
  };
  query.addEventListener('input',update);material.addEventListener('change',update);pattern.addEventListener('change',update);method.addEventListener('change',update);
  panel.addEventListener('click',ev=>{
@@ -5065,8 +5055,9 @@ function openMonthPicker(button){
   field.dispatchEvent(new Event('change',{bubbles:true}));
   closeMonthPicker();
  });
- update();query.focus();
+ update();pattern.focus();
 }
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&activeMonthPicker){ev.preventDefault();closeMonthPicker();}});
 document.addEventListener('click',ev=>{
  const btn=ev.target.closest?.('[data-riu-exercise-pick]');
  if(btn){ev.preventDefault();openMonthPicker(btn);return}
@@ -5192,4 +5183,5 @@ window.RIUCatalogClean=(()=>{
 window.RIUPrintWeeks=(type,month,weeks,choice)=>{const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=iso=>iso?iso.split('-').reverse().join('/'):'',labels=['Mobilitat · 5′','Activació · 10′','Força · 30′',type==='Gent Gran'?'Cardio + calma · 15′':'Cardio · 10′'];const selected=weeks.filter(w=>choice==='all'||w.index===Number(choice)).filter(w=>w.days.length||w.sats.length);if(!selected.length)return;document.getElementById('riuPrintSheet')?.remove();const holder=document.createElement('article');holder.id='riuPrintSheet';holder.className='riu-weekly';const ex=r=>`<div class="riu-week-ex"><b>${h(r.name)}</b><span>${h(r.dose)}</span></div>`;holder.innerHTML=selected.map(w=>`<section class="riu-week-page"><div class="riu-week-heading"><div><b>RIU</b> · Centre d’entrenament</div><strong>${h(type)} · ${h(month)} · ${w.days.length?'Setmana '+(w.index+1):'Dissabte'}</strong></div>${w.days.length?`<table><thead><tr><th>Bloc</th>${w.days.map(d=>`<th>${h(d.label)} · ${date(d.date).slice(0,5)}<br>${h(d.pattern)}</th>`).join('')}</tr></thead><tbody>${labels.map((l,i)=>`<tr><th>${l}</th>${w.days.map(d=>`<td>${d.blocks[i].map(ex).join('')}</td>`).join('')}</tr>`).join('')}<tr><th>Organització i progressió</th>${w.days.map(d=>`<td class="riu-week-notes"><p><b>Força:</b> ${h(d.method)}</p><p><b>Cardio:</b> ${h(d.cardio)}</p><p>${h(d.progress)}</p>${d.adapt?`<p><b>Adaptacions:</b> ${h(d.adapt)}</p>`:''}</td>`).join('')}</tr></tbody></table>`:''}${w.sats.map(({date:iso,plan:p})=>`<div class="riu-week-sat"><h3>Dissabte ${date(iso).slice(0,5)} · ${h(p.title)} · ${h(p.group)} · ${h(p.capacity)} places</h3>${Array.isArray(p.blocks)?`<div class="riu-sat-print-grid">${p.blocks.map(b=>`<section><b>${h(b.title)} · ${h(b.minutes)}′</b><p>${h(b.method)}</p>${b.rows.map(r=>`<p>${h(r[0])} · ${h(r[1])}</p>`).join('')}</section>`).join('')}</div><p><b>Adaptacions:</b> ${h(p.scale)}</p>`:`<div class="riu-week-sat-cols"><div><b>Estacions</b>${(p.stations||[]).map(r=>`<p>${h(r[0])} · ${h(r[1])}</p>`).join('')}</div><div><b>Metodologia i dosi</b><p>${h(p.method)}</p><p>${h(p.dose)}</p><p>${h(p.scale)}</p></div><div><b>Distribució</b>${(p.segments||[]).map(r=>`<p>${h(r[1])}′ · ${h(r[0])}: ${h(r[2])}</p>`).join('')}</div></div>` }</div>`).join('')}${type==='Funcional'?'<p style="font-size:7pt;margin:5px 0 0">Retorn a la calma: 5 minuts · Adaptar càrregues i intensitat al participant.</p>':''}</section>`).join('');document.body.appendChild(holder);const remove=()=>holder.remove();window.addEventListener('afterprint',remove,{once:true});window.print();setTimeout(remove,120000);};
 </script>
 <style>.riu-sat-flexblock label{font-size:11px;font-weight:650;color:#38566b}.riu-sat-flexblock textarea{resize:vertical}.riu-sat-print-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.riu-sat-print-grid section{border:1px solid #d5e3eb;padding:4px;break-inside:avoid}@media print{#riuPrintSheet.riu-weekly .riu-week-sat{break-inside:auto!important}#riuPrintSheet.riu-weekly .riu-sat-print-grid{grid-template-columns:1fr 1fr 1fr}}</style><script src="./riu-cloud-sync.js"></script>
+<style>.riu-exercise-choice .riu-exercise-dropdown{font-size:11px;font-weight:750;white-space:nowrap;min-width:55px;padding:4px 6px}.riu-picker-popup.riu-pattern-dialog{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(490px,calc(100vw - 28px));max-height:85vh;z-index:3000;padding:16px;box-shadow:0 12px 65px #14344c70;overflow:auto}.riu-pattern-dialog .riu-picker-filter{font-size:12px}.riu-pattern-dialog [data-riu-filter-pattern]{font-weight:750;border-color:#5095b5;padding:10px}.riu-pattern-dialog .riu-picker-results{max-height:40vh}.riu-pattern-dialog .riu-picker-result{padding:9px}.riu-pattern-dialog .riu-picker-result small{white-space:normal}</style>
 </body></html>
