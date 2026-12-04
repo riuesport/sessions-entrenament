@@ -4661,7 +4661,7 @@ function applyWeek(d,i){const w=d.riuWeeks?.[i];if(!w)return;
  d.riuOpening??={};d.riuOpening.format=w.format;d.riuOpening.headline=`${w.main} · ${w.progression.split(' · ')[0]}`;d.riuOpening.people=8;d.riuOpening.note=w.note;d.riuOpening.stations=[];
 }
 let syncing=false;
-function captureWeek(){if(syncing||dayIx>=5)return;
+function captureWeek(){if(syncing||dayIx>=5||view!=='session')return;
  const d=data.months?.[monthIx]?.days?.[dayIx],idx=d?.riuSelectedWeek;
  if(!d||!Array.isArray(d.riuWeeks)||!Number.isInteger(idx)||!d.riuWeeks[idx])return;
  Object.assign(d.riuWeeks[idx],takeWeekSnapshot(d));
@@ -4716,7 +4716,7 @@ function updateProgram(){
   const sat=template.days[5];
   // Els dissabtes de gener-maig mantenen els WOD existents; juny en té quatre de nous.
   if(base.id==='JUN 2027')sat.saturdayWeeks=['2027-06-05','2027-06-12','2027-06-19','2027-06-26'].map(makeJuneSaturday);
-  else sat.saturdayWeeks=(sat.saturdayWeeks||[]).filter(x=>x?.date?.startsWith(monthDateKey(m)+'-')&&x.date>='2027-01-04');
+  else sat.saturdayWeeks=(sat.saturdayWeeks||[]).filter(x=>x?.date?.startsWith('2027-'+String(mi+1).padStart(2,'0')+'-')&&x.date>='2027-01-04');
   // Tots els WODs d'obertura respecten vuit places, fins i tot si venien d'una plantilla de deu.
   for(const sw of sat.saturdayWeeks){
    if(!sw?.plan)continue;
