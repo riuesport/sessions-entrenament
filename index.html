@@ -808,7 +808,7 @@ function setView(v){view=v;render();window.scrollTo(0,0)}
 function nav(){document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===(view==='session'?'meso':view)))}
 function render(){riuMethodLibrary();if(view==='motor')view='catalog';nav();let s='';if(view==='inici')s=renderHome();if(view==='macro')s=renderMacro();if(view==='meso')s=renderMeso();if(view==='session')s=renderSession();if(view==='catalog')s=renderCatalog();$('#app').innerHTML=s;}
 function renderHome(){const c=data.exercises.length,months=data.months.length;return `<h1 class="page-title">Planificador grupal de RIU · 2027</h1><p class="lead">Una planificació clara per patrons de moviment: del macrocicle a la sessió de cada dia.</p><div class="stats"><div class="stat"><div class="num">${c}</div><div class="label">Exercicis classificats</div></div><div class="stat"><div class="num">${months}</div><div class="label">Mesocicles</div></div><div class="stat"><div class="num">5</div><div class="label">Dies de treball per patrons</div></div><div class="stat"><div class="num">1</div><div class="label">Dissabte especial</div></div></div><div class="panel"><h2>Preparar la setmana és molt senzill</h2>${[['1','Macrocicle','Defineix l’objectiu del mes i escull el patró principal de cada dia.'],['2','Mesocicle','Tria l’exercici principal, els complementaris i el format de treball.'],['3','Progressió','Repeteix l’estructura del mes adaptant càrregues, repeticions i complexitat al nivell del grup.'],['4','Dissabte RIU TEAM','Cada dissabte té el seu entrenament en equip, independent dels patrons de la setmana.'],['5','Desa una còpia','Exporta regularment les dades en JSON per conservar el treball.']].map(x=>`<div class="step"><span class="stepmark">${x[0]}</span><div><strong>${x[1]}</strong><div class="text-muted">${x[2]}</div></div></div>`).join('')}<div class="actions"><button class="btn primary" data-view="macro">Organitzar els patrons</button><button class="btn" data-view="meso">Preparar una sessió</button><button class="btn" data-view="catalog">Base d'exercicis</button></div></div><div class="panel"><h2>Metodologia RIU</h2><p><strong>Entre setmana:</strong> patró de moviment principal, mobilitat i activació senzilles, força (un principal i fins a quatre complementaris) i condicionament final. La metodologia pot variar entre intervals, blocs, estacions o repeticions de qualitat. No cal una categoria independent d’habilitats motrius: la coordinació, l’equilibri i el control apareixen dins dels exercicis.</p><p class="text-muted" style="margin:0">El programa funciona sense connexió. Les fotos i les dades es desen localment; exporta còpies JSON periòdiques.</p></div>`}
-function renderMacro(){return `<div class="actions" style="margin-bottom:17px"><div class="grow"><h1 class="page-title">Macrocicle · Organització per patrons</h1><p class="lead" style="margin-bottom:0">Una sola decisió per dia: quin patró volem prioritzar? Després escollim el moviment principal al mesocicle.</p></div><button class="btn" data-action="newcycle">+ Afegir sis mesos</button></div><div class="panel" style="padding:13px 18px"><strong>Passos:</strong> 1. Escriu l'objectiu del mes · 2. Tria el patró del dia · 3. Selecciona l'exercici principal · 4. Obre el mesocicle per completar la sessió. <span class="text-muted">El dissabte és lliure i no depèn del patró setmanal.</span></div>`+data.months.map((m,mi)=>`<section class="month-card"><div class="month-top"><div><h3>${e(m.title)}</h3><p>Fins a cinc sessions per patrons + dissabte especial</p></div><button class="btn small" data-action="open-month" data-mi="${mi}">Obrir mesocicle</button></div><div style="padding:13px 18px;background:#f5f9fb"><label class="mini" for="macroObjective${mi}">Objectiu del mes</label><input id="macroObjective${mi}" data-macro-objective="${mi}" value="${e(m.objective)}" style="width:100%;padding:9px;border:1px solid #cadce4;border-radius:8px" placeholder="Ex. Millorar el control dels patrons bàsics"></div><div class="tablewrap" style="border:0;border-radius:0"><table><thead><tr><th style="width:110px">Dia</th><th>Patró del dia</th><th>Exercici principal</th><th></th></tr></thead><tbody>${m.days.map((d,di)=>`<tr><td><strong>${DAYS[di]}</strong></td><td>${di===5?'<span class="pill grey">RIU TEAM · lliure</span>':`<select aria-label="Patró de ${DAYS[di]}" data-macro-pattern="${mi}:${di}" style="min-width:170px;padding:8px;border:1px solid #cadce4;border-radius:8px">${['',...PATTERNS].map(p=>`<option value="${e(p)}" ${p===d.pattern?'selected':''}>${e(p||'Escull un patró')}</option>`).join('')}</select>`}</td><td>${di===5?'<span class="mini">Entrenament especial</span>':`<button class="btn small" data-action="macro-pick" data-mi="${mi}" data-di="${di}">${e(d.main||'＋ Triar exercici principal')}</button>`}</td><td><button class="btn small" data-action="open-day" data-mi="${mi}" data-di="${di}">Preparar sessió →</button></td></tr>`).join('')}</tbody></table></div></section>`).join('');}
+function renderMacro(){return `<div class="actions" style="margin-bottom:17px"><div class="grow"><h1 class="page-title">Macrocicle · Organització per patrons</h1><p class="lead" style="margin-bottom:0">Una sola decisió per dia: quin patró volem prioritzar? Després escollim el moviment principal al mesocicle.</p></div><button class="btn" data-riu-month-add>+ Afegir mesocicle</button></div><div class="panel" style="padding:13px 18px"><strong>Passos:</strong> 1. Escriu l'objectiu del mes · 2. Tria el patró del dia · 3. Selecciona l'exercici principal · 4. Obre el mesocicle per completar la sessió. <span class="text-muted">El dissabte és lliure i no depèn del patró setmanal.</span></div>`+data.months.map((m,mi)=>`<section class="month-card"><div class="month-top"><div><h3>${e(m.title)}</h3><p>Fins a cinc sessions per patrons + dissabte especial</p></div><button class="btn small" data-action="open-month" data-mi="${mi}">Obrir mesocicle</button><button class="btn small" data-riu-month-rename="${mi}">Reanomenar</button><button class="btn small" data-riu-month-delete="${mi}">Eliminar</button></div><div style="padding:13px 18px;background:#f5f9fb"><label class="mini" for="macroObjective${mi}">Objectiu del mes</label><input id="macroObjective${mi}" data-macro-objective="${mi}" value="${e(m.objective)}" style="width:100%;padding:9px;border:1px solid #cadce4;border-radius:8px" placeholder="Ex. Millorar el control dels patrons bàsics"></div><div class="tablewrap" style="border:0;border-radius:0"><table><thead><tr><th style="width:110px">Dia</th><th>Patró del dia</th><th>Exercici principal</th><th></th></tr></thead><tbody>${m.days.map((d,di)=>`<tr><td><strong>${DAYS[di]}</strong></td><td>${di===5?'<span class="pill grey">RIU TEAM · lliure</span>':`<select aria-label="Patró de ${DAYS[di]}" data-macro-pattern="${mi}:${di}" style="min-width:170px;padding:8px;border:1px solid #cadce4;border-radius:8px">${['',...PATTERNS].map(p=>`<option value="${e(p)}" ${p===d.pattern?'selected':''}>${e(p||'Escull un patró')}</option>`).join('')}</select>`}</td><td>${di===5?'<span class="mini">Entrenament especial</span>':`<button class="btn small" data-action="macro-pick" data-mi="${mi}" data-di="${di}">${e(d.main||'＋ Triar exercici principal')}</button>`}</td><td><button class="btn small" data-action="open-day" data-mi="${mi}" data-di="${di}">Preparar sessió →</button></td></tr>`).join('')}</tbody></table></div></section>`).join('');}
 function inputField(label,field,value,placeholder=''){return `<div class="input-row"><label>${e(label)}</label><input data-field="${field}" value="${e(value)}" placeholder="${e(placeholder)}"></div>`}
 function selectField(label,field,value,opts){return `<div class="input-row"><label>${e(label)}</label><select data-field="${field}">${['',...opts.filter(x=>x!==value)].concat(value&&!opts.includes(value)?[value]:[]).sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${e(x)}" ${x===value?'selected':''}>${e(x||'Escull...')}</option>`).join('')}</select></div>`}
 
@@ -4661,7 +4661,7 @@ function applyWeek(d,i){const w=d.riuWeeks?.[i];if(!w)return;
  d.riuOpening??={};d.riuOpening.format=w.format;d.riuOpening.headline=`${w.main} · ${w.progression.split(' · ')[0]}`;d.riuOpening.people=8;d.riuOpening.note=w.note;d.riuOpening.stations=[];
 }
 let syncing=false;
-function captureWeek(){if(syncing||dayIx>=5||monthIx>=6)return;
+function captureWeek(){if(syncing||dayIx>=5)return;
  const d=data.months?.[monthIx]?.days?.[dayIx],idx=d?.riuSelectedWeek;
  if(!d||!Array.isArray(d.riuWeeks)||!Number.isInteger(idx)||!d.riuWeeks[idx])return;
  Object.assign(d.riuWeeks[idx],takeWeekSnapshot(d));
@@ -4694,7 +4694,7 @@ function makeJuneSaturday(iso,wi){
  return {date:iso,plan,cardio:stations[wi].map(x=>x[0]),cardioFormat:plan.title+' · '+plan.method,cardioDose:plan.dose};
 }
 function updateProgram(){
- if(data.riuSixMonths?.version===VERSION&&data.months?.[0]?.id==='GEN 2027'&&data.months?.[5]?.id==='JUN 2027')return;
+ if(data.riuMonthManager?.version===1||(data.riuSixMonths?.version===VERSION&&data.months?.[0]?.id==='GEN 2027'&&data.months?.[5]?.id==='JUN 2027'))return;
  const oldMonths=clone(data.months);
  const backup={created:new Date().toISOString(),previousVersion:data.riuSixMonths?.version||null,
   months:oldMonths.map(m=>({id:m.id,objective:m.objective,tag:m.tag,days:clone(m.days.slice(0,5)),saturdays:clone(m.days?.[5]?.saturdayWeeks||[])}))};
@@ -4716,7 +4716,7 @@ function updateProgram(){
   const sat=template.days[5];
   // Els dissabtes de gener-maig mantenen els WOD existents; juny en té quatre de nous.
   if(base.id==='JUN 2027')sat.saturdayWeeks=['2027-06-05','2027-06-12','2027-06-19','2027-06-26'].map(makeJuneSaturday);
-  else sat.saturdayWeeks=(sat.saturdayWeeks||[]).filter(x=>x?.date?.startsWith('2027-'+String(mi+1).padStart(2,'0')+'-')&&x.date>='2027-01-04');
+  else sat.saturdayWeeks=(sat.saturdayWeeks||[]).filter(x=>x?.date?.startsWith(monthDateKey(m)+'-')&&x.date>='2027-01-04');
   // Tots els WODs d'obertura respecten vuit places, fins i tot si venien d'una plantilla de deu.
   for(const sw of sat.saturdayWeeks){
    if(!sw?.plan)continue;
@@ -4750,13 +4750,13 @@ save();
 const _save=save;
 save=function(...args){captureWeek();return _save(...args)};
 
-function showWeekButtons(){if(dayIx>=5||monthIx>=6)return '';
+function showWeekButtons(){if(dayIx>=5)return '';
  const d=data.months[monthIx]?.days?.[dayIx];if(!d?.riuWeeks?.length)return '';
  const selected=d.riuSelectedWeek??0,week=d.riuWeeks[selected];if(!week)return '';
  return `<section class="riu-final-weeks panel"><div class="riu-final-title"><div><span class="riu-final-kicker">RIU · PROGRAMACIÓ DEFINITIVA</span><h2>Setmanes del mes · ${esc(data.months[monthIx].title)}</h2></div><span class="pill green">8 places · 4 estacions · 2 racks</span></div>
   <div class="riu-final-buttons">${d.riuWeeks.map((w,i)=>w?`<button type="button" class="btn ${i===selected?'primary':''}" data-riu-final-week="${i}"><strong>Setmana ${i+1}</strong><small>${w.date.slice(8,10)}/${w.date.slice(5,7)}</small></button>`:'').join('')}</div>
   <p class="riu-final-progress"><b>${esc(week.progression)}</b><br><strong>Principal:</strong> ${esc(week.mainDose)} · <strong>Complementaris:</strong> ${esc(week.accessoryDose)}<br><strong>Organització:</strong> ${esc(week.strengthMethod)}</p>
-  <div class="riu-final-actions"><button type="button" class="btn small" data-riu-final-export="csv">Descarrega 6 mesos · CSV</button><button type="button" class="btn small" data-riu-final-export="json">Descarrega 6 mesos · JSON</button></div></section>`;
+  <div class="riu-final-actions"><button type="button" class="btn small" data-riu-final-export="csv">Descarrega programació · CSV</button><button type="button" class="btn small" data-riu-final-export="json">Descarrega programació · JSON</button></div></section>`;
 }
 // El mesocicle és l'editor únic: cada dia i dissabte es modifica des de la targeta.
 const _renderMeso=renderMeso,_renderSession=renderSession,_renderMacro=renderMacro;
@@ -4808,7 +4808,7 @@ function weekDayCard(mi,di,wi,w){
  <label>Preparació / transició (minuts)<input type="number" min="0" max="60" data-riu-session-extra="${key}:prepMinutes" value="${w.prepMinutes??0}"></label><label>Retorn a la calma (minuts)<input type="number" min="0" max="60" data-riu-session-extra="${key}:cooldownMinutes" value="${w.cooldownMinutes??5}"></label>
  ${di===5?`<label>Preparació / transició<textarea data-riu-session-extra="${key}:prepMethod">${esc(w.prepMethod||'')}</textarea></label><label>Retorn a la calma<textarea data-riu-session-extra="${key}:cooldownMethod">${esc(w.cooldownMethod||'')}</textarea></label><label>Nom de la sessió<input data-riu-session-extra="${key}:title" value="${esc(w.title||'')}"></label><label>Organització<input data-riu-session-extra="${key}:group" value="${esc(w.group||'')}"></label><label>Adaptacions<textarea data-riu-session-extra="${key}:adapt">${esc(w.adapt||'')}</textarea></label>`:''}</div>
  ${di===5?'':`<div class="riu-copy-actions"><button type="button" class="btn small riu-copy-button" data-riu-copy-weekday="${key}">⧉ Copiar aquest ${day} a les altres setmanes</button><small>La còpia només es fa quan premis el botó. Després pots editar cada setmana.</small></div>`}
- <button type="button" class="btn small riu-print-button" data-riu-print-day="${key}">Imprimir aquest dia</button><span class="riu-month-save" role="status">Desat automàticament quan surts del camp</span></div></details>`;
+ <button type="button" class="btn small riu-print-button" data-riu-print-day="${key}">Imprimir aquest dia</button><button type="button" class="btn small" data-riu-month-tv="${key}">Exportar TV / amb imatges</button><span class="riu-month-save" role="status">Desat automàticament quan surts del camp</span></div></details>`;
 }
 const satKinds={mobility:'Mobilitat',activation:'Activació',strength:'Força',cardio:'Cardio',transition:'Transició / preparació',cooldown:'Retorn a la calma'};
 const sectionKeys=['mobility','activation','strength','cardio'];
@@ -4840,10 +4840,10 @@ function saveEdit(mi,di,wi){if(di===5)syncSaturday(mi,wi);saveMonthChange();}
 document.addEventListener('change',ev=>{const el=ev.target,raw=el.dataset?.riuSectionMin||el.dataset?.riuSectionMethod||el.dataset?.riuSessionExtra;if(!raw)return;const [mi,di,wi]=raw.split(':').map(Number),k=raw.split(':')[3],w=getEditWeek(mi,di,wi);if(!w)return;if(el.dataset.riuSectionMin){const n=Number(el.value);if(!Number.isFinite(n)||n<0||n>60)return;(w.sectionMinutes??={})[k]=n;}else if(el.dataset.riuSectionMethod){(w.sectionMethods??={})[k]=el.value;}else{const numeric=['prepMinutes','cooldownMinutes'].includes(k);w[k]=numeric?Math.min(60,Math.max(0,Number(el.value)||0)):el.value;}saveEdit(mi,di,wi);refreshWeekCard(mi,di,wi);},true);
 document.addEventListener('click',ev=>{const el=ev.target.closest?.('[data-riu-section-toggle]');if(!el)return;ev.preventDefault();const [mi,di,wi]=el.dataset.riuSectionToggle.split(':').map(Number),k=el.dataset.riuSectionToggle.split(':')[3],w=getEditWeek(mi,di,wi);(w.sectionEnabled??={})[k]=!sectionOn(w,k);if(sectionOn(w,k)&&sectionMinutes(w,k)===0)(w.sectionMinutes??={})[k]=sectionDefaults[k];saveEdit(mi,di,wi);refreshWeekCard(mi,di,wi);},true);
 function monthOverview(){
- if(monthIx>=6)return '';
+
  const mi=monthIx,m=data.months[mi],weeks=Math.max(...m.days.slice(0,5).map(d=>d.riuWeeks?.length||0));
  const monday=iso=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
- const seenSatDates=new Set(),sats=(m.days[5]?.saturdayWeeks||[]).map((w,wi)=>({w,wi})).filter(({w})=>{if(seenSatDates.has(w.date)||!w.date.startsWith('2027-'+String(mi+1).padStart(2,'0')+'-'))return false;seenSatDates.add(w.date);return true});
+ const seenSatDates=new Set(),sats=(m.days[5]?.saturdayWeeks||[]).map((w,wi)=>({w,wi})).filter(({w})=>{if(seenSatDates.has(w.date)||!w.date.startsWith(monthDateKey(m)+'-'))return false;seenSatDates.add(w.date);return true});
  const weekRows=Array.from({length:weeks},(_,wi)=>{const weekdays=m.days.slice(0,5).map((d,di)=>({d:d.riuWeeks?.[wi],di})).filter(x=>x.d);const key=weekdays.length?monday(weekdays[0].d.date):null;return {wi,weekdays,key,sats:sats.filter(({w})=>monday(w.date)===key)}}).filter(r=>r.weekdays.length||r.sats.length);
  const orphan=sats.filter(({w})=>!weekRows.some(r=>r.sats.some(x=>x.w.date===w.date)));
  const rows=[...weekRows,...orphan.map(({w,wi},i)=>({wi:weeks+i,weekdays:[],key:monday(w.date),sats:[{w,wi}]}))].sort((a,b)=>a.key.localeCompare(b.key));
@@ -4851,14 +4851,14 @@ function monthOverview(){
  ${rows.map(r=>{const dates=[...r.weekdays.map(x=>x.d.date),...r.sats.map(x=>x.w.date)].sort();return `<section class="riu-month-week"><div class="riu-month-week-top"><h3>${r.weekdays.length?'Setmana '+(r.wi+1):'Dissabte'}</h3><span>${dateLabel(dates[0])}${dates.length>1?' – '+dateLabel(dates.at(-1)):''}</span><button class="btn small" data-riu-print-weeks="${r.wi}">Imprimir setmana</button></div><div class="riu-month-days">${r.weekdays.map(({d,di})=>weekDayCard(mi,di,r.wi,d)).join('')}${r.sats.map(({w,wi})=>saturdayCard(mi,wi,w)).join('')}</div></section>`}).join('')}
  <div class="riu-month-footer"><strong>Autodesat:</strong> canvia exercicis i dosis aquí mateix. <span class="riu-month-save" id="riuMonthSaved" role="status">Les modificacions es desen al navegador.</span></div></section>`;
 }
-renderMeso=function(){if(monthIx>=6)return _renderMeso();
+renderMeso=function(){
  const m=data.months[monthIx];
  const options=data.months.map((v,i)=>`<option value="${i}" ${i===monthIx?'selected':''}>${esc(v.title)}</option>`).join('');
  return `<div class="riu-month-editor-head"><h1 class="page-title">Mesocicle · ${esc(m.title)}</h1><label>Selecciona el mes <select id="monthsel">${options}</select></label></div>
- ${monthOverview()}`;
+ <div class="actions" style="margin-bottom:12px"><button class="btn primary" data-riu-month-add>+ Afegir mesocicle</button><button class="btn" data-riu-month-rename="${monthIx}">Reanomenar</button><button class="btn" data-riu-month-delete="${monthIx}">Eliminar</button></div>${monthOverview()}`;
 };
 renderSession=function(){
- if(dayIx===5&&monthIx<6){const d=data.months[monthIx]?.days[5];return `<h1 class="page-title">Dissabte · ${esc(data.months[monthIx].title)}</h1><div class="riu-month-days">${(d?.saturdayWeeks||[]).map((w,i)=>w.plan?saturdayCard(monthIx,i,w):'').join('')}</div>`;}
+ if(dayIx===5){const d=data.months[monthIx]?.days[5];return `<h1 class="page-title">Dissabte · ${esc(data.months[monthIx].title)}</h1><div class="riu-month-days">${(d?.saturdayWeeks||[]).map((w,i)=>w.plan?saturdayCard(monthIx,i,w):'').join('')}</div>`;}
  // La vista mensual és l'editor únic. Retirem també de la vista de sessió
  // el resum antic de cinc zones/variants perquè contradiu les quatre actuals.
  const html=_renderSession().replace(/<section class="riu-open-box riu-open-session">[\s\S]*?<\/section>/,'');
@@ -4868,17 +4868,17 @@ renderSession=function(){
 delete data.riuInspiration;
 
 document.addEventListener('click',ev=>{
- const btn=ev.target.closest?.('[data-riu-final-week]');if(!btn||dayIx>=5||monthIx>=6)return;
+ const btn=ev.target.closest?.('[data-riu-final-week]');if(!btn||dayIx>=5)return;
  ev.preventDefault();ev.stopImmediatePropagation();const d=data.months[monthIx]?.days?.[dayIx],n=Number(btn.dataset.riuFinalWeek);
  if(!d?.riuWeeks?.[n])return;
  captureWeek();syncing=true;try{applyWeek(d,n);_save()}finally{syncing=false}render();
 },true);
 function downloadFile(content,name,mime){const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function exportSessions(type){captureWeek();const entries=data.months.slice(0,6).flatMap((m,mi)=>m.days.slice(0,5).flatMap((d,di)=>(d.riuWeeks||[]).filter(Boolean).map(w=>({date:w.date,month:m.title,day:['Dilluns','Dimarts','Dimecres','Dijous','Divendres'][di],pattern:w.pattern,main:w.main,mainDose:w.mainDose,strength:w.strength,accessoryDose:w.accessoryDose,mobility:w.mobility,activation:w.activation,cardio:w.cardio,strengthMethod:w.strengthMethod,cardioFormat:w.cardioFormat,progression:w.progression,capacity:w.capacity}))));
- if(type==='json'){downloadFile(JSON.stringify({program:'RIU · Gener – Juny 2027',sessions:entries},null,2),'RIU_programacio_gener_juny_2027.json','application/json');return}
+function exportSessions(type){captureWeek();const entries=data.months.flatMap((m,mi)=>m.days.slice(0,5).flatMap((d,di)=>(d.riuWeeks||[]).filter(Boolean).map(w=>({date:w.date,month:m.title,day:['Dilluns','Dimarts','Dimecres','Dijous','Divendres'][di],pattern:w.pattern,main:w.main,mainDose:w.mainDose,strength:w.strength,accessoryDose:w.accessoryDose,mobility:w.mobility,activation:w.activation,cardio:w.cardio,strengthMethod:w.strengthMethod,cardioFormat:w.cardioFormat,progression:w.progression,capacity:w.capacity}))));
+ if(type==='json'){downloadFile(JSON.stringify({program:'RIU · Programació grupal',sessions:entries},null,2),'RIU_programacio.json','application/json');return}
  const fields=['date','month','day','pattern','main','mainDose','strength','accessoryDose','mobility','activation','cardio','strengthMethod','cardioFormat','progression','capacity'];
  const val=x=>'"'+String(Array.isArray(x)?x.join(' · '):x??'').replaceAll('"','""')+'"';
- downloadFile('\uFEFF'+fields.join(';')+'\n'+entries.map(x=>fields.map(k=>val(x[k])).join(';')).join('\n'),'RIU_programacio_gener_juny_2027.csv','text/csv;charset=utf-8');
+ downloadFile('\uFEFF'+fields.join(';')+'\n'+entries.map(x=>fields.map(k=>val(x[k])).join(';')).join('\n'),'RIU_programacio.csv','text/csv;charset=utf-8');
 }
 document.addEventListener('click',ev=>{const btn=ev.target.closest?.('[data-riu-final-export]');if(!btn)return;ev.preventDefault();exportSessions(btn.dataset.riuFinalExport)},true);
 function saveMonthChange(){syncing=true;try{_save()}finally{syncing=false}}
@@ -5063,7 +5063,7 @@ document.addEventListener('click',ev=>{
  if(btn){ev.preventDefault();openMonthPicker(btn);return}
  if(activeMonthPicker&&!ev.target.closest('.riu-picker-popup'))closeMonthPicker();
 });
-document.addEventListener('click',ev=>{const t=ev.target.closest?.('[data-riu-print-weeks]');if(!t)return;ev.preventDefault();document.activeElement?.blur();const m=data.months[monthIx];const monday=iso=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};const weeks=Array.from({length:Math.max(...m.days.slice(0,5).map(d=>d.riuWeeks?.length||0))},(_,wi)=>{const days=m.days.slice(0,5).flatMap((d,di)=>{const w=d.riuWeeks?.[wi];if(!w)return [];const doses=ensureWeekDoses(w),rows=(names,ds)=>names.map((name,i)=>({name,dose:ds[i]}));return [{date:w.date,label:weekLabels[di],pattern:w.pattern,blocks:[rows(w.mobility,doses.mobility),rows(w.activation,doses.activation),rows(strengthPrintNames(w),[doses.main,...doses.strength]),rows(w.cardio,doses.cardio)],method:w.strengthMethod,cardio:w.cardioFormat,progress:w.progression,adapt:''}]});const key=days[0]?monday(days[0].date):null;const sats=[...new Map((m.days[5]?.saturdayWeeks||[]).filter(w=>w.date.startsWith('2027-'+String(monthIx+1).padStart(2,'0')+'-')).filter(w=>w.plan&&monday(w.date)===key).map(w=>[w.date,w])).values()];return {index:wi,days,sats};});const included=new Set(weeks.flatMap(w=>w.sats.map(x=>x.date)));for(const sat of m.days[5]?.saturdayWeeks||[])if(sat.plan&&sat.date.startsWith('2027-'+String(monthIx+1).padStart(2,'0')+'-')&&!included.has(sat.date)){weeks.push({index:weeks.length,days:[],sats:[sat]});included.add(sat.date);}weeks.sort((a,b)=>(a.days[0]?.date||a.sats[0]?.date||'').localeCompare(b.days[0]?.date||b.sats[0]?.date||''));window.RIUPrintWeeks('Funcional',m.title,weeks,t.dataset.riuPrintWeeks);},true);
+document.addEventListener('click',ev=>{const t=ev.target.closest?.('[data-riu-print-weeks]');if(!t)return;ev.preventDefault();document.activeElement?.blur();const m=data.months[monthIx];const monday=iso=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};const weeks=Array.from({length:Math.max(...m.days.slice(0,5).map(d=>d.riuWeeks?.length||0))},(_,wi)=>{const days=m.days.slice(0,5).flatMap((d,di)=>{const w=d.riuWeeks?.[wi];if(!w)return [];const doses=ensureWeekDoses(w),rows=(names,ds)=>names.map((name,i)=>({name,dose:ds[i]}));return [{date:w.date,label:weekLabels[di],pattern:w.pattern,blocks:[rows(w.mobility,doses.mobility),rows(w.activation,doses.activation),rows(strengthPrintNames(w),[doses.main,...doses.strength]),rows(w.cardio,doses.cardio)],method:w.strengthMethod,cardio:w.cardioFormat,progress:w.progression,adapt:''}]});const key=days[0]?monday(days[0].date):null;const sats=[...new Map((m.days[5]?.saturdayWeeks||[]).filter(w=>w.date.startsWith(monthDateKey(m)+'-')).filter(w=>w.plan&&monday(w.date)===key).map(w=>[w.date,w])).values()];return {index:wi,days,sats};});const included=new Set(weeks.flatMap(w=>w.sats.map(x=>x.date)));for(const sat of m.days[5]?.saturdayWeeks||[])if(sat.plan&&sat.date.startsWith(monthDateKey(m)+'-')&&!included.has(sat.date)){weeks.push({index:weeks.length,days:[],sats:[sat]});included.add(sat.date);}weeks.sort((a,b)=>(a.days[0]?.date||a.sats[0]?.date||'').localeCompare(b.days[0]?.date||b.sats[0]?.date||''));window.RIUPrintWeeks('Funcional',m.title,weeks,t.dataset.riuPrintWeeks);},true);
 function printTable(title,exercises,doses){
  return `<section class="riu-print-block"><h3>${esc(title)}</h3><table><thead><tr><th>Exercici</th><th>Sèries, repeticions o temps</th></tr></thead><tbody>${exercises.map((name,i)=>`<tr><td>${esc(name)}</td><td>${esc(doses[i]||'')}</td></tr>`).join('')}</tbody></table></section>`;
 }
@@ -5092,6 +5092,85 @@ css.textContent+=`.riu-month-editor-head{display:flex;justify-content:space-betw
 css.textContent+=`.riu-copy-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:13px;padding:10px 0;border-top:1px solid #dae6ec}.riu-copy-actions small{font-size:10px;color:#6b7b85}.riu-copy-button{background:#edf8f7!important;border-color:#9bcbbf!important;color:#166451!important}.riu-copy-button:hover{background:#d8f1ea!important}`;
 css.textContent+=`.riu-exercise-choice .riu-exercise-remove{min-width:27px;flex:0 0 27px;cursor:pointer;border:1px solid #e5c3c4;border-left:0;border-radius:0 7px 7px 0;background:#fff4f4;color:#ac4148;font-size:19px;line-height:1}.riu-exercise-choice .riu-exercise-remove:hover{background:#fbe2e3;color:#8b1821}.riu-exercise-choice .riu-exercise-dropdown{border-radius:0}.riu-exercise-add{margin-top:7px;display:inline-flex;gap:5px;align-items:center;border:1px dashed #9fc7db;border-radius:7px;padding:7px 11px;background:#eff8fc;color:#185d86;font-size:12px;font-weight:750;cursor:pointer}.riu-exercise-add:hover{background:#dff1fa}.riu-picker-popup .riu-picker-filter{display:grid;gap:3px;font-size:11px;color:#496f83;font-weight:700}.riu-picker-popup .riu-picker-count{font-size:10px;color:#627d8a}.riu-picker-popup{max-height:min(510px,70vh);overflow:auto}.riu-picker-popup input[type="search"]{width:100%;box-sizing:border-box;border:1px solid #b9d4e3;border-radius:6px;padding:8px;font:inherit;font-size:12px}.riu-month-day-body .riu-picker-popup select{width:100%}.riu-month-day-body .riu-exercise-add:focus-visible,.riu-month-day-body .riu-exercise-remove:focus-visible{outline:2px solid #286e96;outline-offset:2px}`;
 document.head.appendChild(css);
+
+/* RIU · Gestió de mesocicles, calendari real i editor únic. */
+const monthNames=['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'];
+function monthDateKey(m){
+ if(m.calendarMonth)return m.calendarMonth;
+ const date=m.days?.slice(0,5).flatMap(d=>d.riuWeeks||[]).find(w=>w?.date)?.date;
+ if(date)return date.slice(0,7);
+ if(/^\d{4}-\d{2}$/.test(m.id))return m.id;
+ const ix=['GEN','FEB','MAR','ABR','MAI','JUN','JUL','AGO','SET','OCT','NOV','DES'].indexOf(String(m.id).slice(0,3));
+ return ix>=0?'2027-'+String(ix+1).padStart(2,'0'):'2027-01';
+}
+function normalizeMonths(){
+ if(data.riuMonthManager?.version===1)return false;
+ const keep=[],archive=[];
+ for(const m of data.months||[]){
+  const k=monthDateKey(m);
+  if(k>='2027-01'&&k<='2027-06'&&!keep.some(x=>monthDateKey(x)===k)&&m.days?.some(d=>d.riuWeeks?.some(Boolean))){m.calendarMonth=k;keep.push(m);}
+  else archive.push(m);
+ }
+ if(!keep.length)return false;
+ data.riuMonthManager={version:1,archive};
+ data.months=keep;monthIx=Math.min(monthIx,keep.length-1);
+ return true;
+}
+function blankWeek(date,wi){
+ return {date,week:wi+1,pattern:'Integració',main:'',strength:['','',''],mobility:['','',''],activation:['',''],cardio:['','','',''],strengthMethod:'',cardioFormat:'',cardioDose:'',mobilityDose:'',activationDose:'',progression:'',mainDose:'',accessoryDose:'',format:'time90',note:'',capacity:8,riuDoses:{main:'',strength:['','',''],mobility:['','',''],activation:['',''],cardio:['','','','']}};
+}
+function newMonth(key){
+ const [y,m]=key.split('-').map(Number),days=Array.from({length:6},(_,di)=>defaultMonthlyDay(di));
+ const first=new Date(Date.UTC(y,m-1,1)),start=new Date(first);start.setUTCDate(1-(first.getUTCDay()+6)%7);
+ const end=new Date(Date.UTC(y,m,0));
+ for(let wi=0;start<=end;wi++,start.setUTCDate(start.getUTCDate()+7)){
+  for(let di=0;di<6;di++){
+   const dt=new Date(start);dt.setUTCDate(dt.getUTCDate()+di);const iso=dt.toISOString().slice(0,10),d=days[di];
+   if(di<5){d.riuWeeks??=[];d.riuWeeks.push(dt.getUTCMonth()===m-1?blankWeek(iso,wi):null);}
+   else if(dt.getUTCMonth()===m-1){
+    const a=blankWeek(iso,wi);a.title='Dissabte RIU TEAM';a.group='';a.sectionMinutes={...sectionDefaults};a.sectionEnabled={mobility:true,activation:true,strength:true,cardio:true};a.cooldownMinutes=5;
+    const plan={date:iso,title:a.title,group:'',capacity:8,method:'',scale:'',blocks:sectionKeys.map(k=>({kind:k,title:satKinds[k],minutes:sectionDefaults[k],method:'',rows:[]})),stations:[],segments:[],riuWeekEditor:a};
+    (d.saturdayWeeks??=[]).push({date:iso,plan,cardio:[],cardioFormat:'',cardioDose:''});
+   }
+  }
+ }
+ for(const d of days.slice(0,5)){const i=d.riuWeeks.findIndex(Boolean);d.weeks=d.riuWeeks.map(()=> '');if(i>=0)applyWeek(d,i);}
+ days[5].saturdaySelectedWeek=0;days[5].saturdayPlan=clone(days[5].saturdayWeeks[0].plan);
+ return {id:key,calendarMonth:key,title:monthNames[m-1]+' '+y,tag:'Nou mesocicle',objective:'',days};
+}
+function addManagedMonth(){
+ const last=data.months.map(monthDateKey).sort().at(-1)||'2026-12';const [y,m]=last.split('-').map(Number),next=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);
+ const key=prompt('Mes del nou mesocicle (AAAA-MM)',next)?.trim();if(!key)return;
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||Number(key.slice(0,4))<1900){alert('Introdueix un mes vàlid: AAAA-MM.');return;}
+ if(data.months.some(m=>monthDateKey(m)===key)){alert('Aquest mes ja existeix.');return;}
+ const mth=newMonth(key);data.months.push(mth);data.months.sort((a,b)=>monthDateKey(a).localeCompare(monthDateKey(b)));monthIx=data.months.indexOf(mth);dayIx=0;view='meso';saveMonthChange();render();
+}
+const managedRender=render;
+render=function(...args){
+ normalizeMonths();
+ if(!data.months.length){if(view==='session')view='meso';if(view==='meso'){$('#app').innerHTML='<div class="panel"><h2>No hi ha mesocicles</h2><button class="btn primary" data-riu-month-add>+ Afegir mesocicle</button></div>';nav();return;}}
+ else monthIx=Math.max(0,Math.min(monthIx,data.months.length-1));
+ return managedRender.apply(this,args);
+};
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest?.('[data-riu-month-add],[data-riu-month-rename],[data-riu-month-delete],[data-riu-month-tv]');if(!b)return;
+ ev.preventDefault();ev.stopImmediatePropagation();
+ if(b.hasAttribute('data-riu-month-add')){addManagedMonth();return;}
+ if(b.hasAttribute('data-riu-month-tv')){
+  const [mi,di,wi]=b.dataset.riuMonthTv.split(':').map(Number),w=getEditWeek(mi,di,wi);if(!w)return;
+  monthIx=mi;dayIx=di;const d=data.months[mi].days[di],doses=ensureWeekDoses(w);
+  if(di<5)applyWeek(d,wi);else{d.saturdaySelectedWeek=wi;d.saturdayPlan=clone(d.saturdayWeeks[wi].plan);}
+  Object.assign(d,{mode:'standard',main:w.main,strength:w.strength.slice(),mobility:w.mobility.slice(),activation:w.activation.slice(),activationItems:w.activation.map(value=>({kind:'activation',value})),cardio:w.cardio.slice(),strengthMethod:w.strengthMethod,cardioFormat:w.cardioFormat,showSections:Object.fromEntries(sectionKeys.map(k=>[k,sectionOn(w,k)])),itemIds:{},tvStrengthTitle:w.strengthMethod||'Força',tvCardioTitle:w.cardioFormat||'Cardio',tvDoses:{main:doses.main}});
+  for(const k of ['strength','mobility','activation','cardio'])doses[k].forEach((v,i)=>d.tvDoses[k+':'+i]=v);
+  tvSettings.week=wi;tvSettings.photos=true;tvSettings.warm=true;tvOpen();return;
+ }
+ const mi=Number(b.dataset.riuMonthRename??b.dataset.riuMonthDelete),m=data.months[mi];if(!m)return;
+ if(b.hasAttribute('data-riu-month-rename')){const name=prompt('Nom del mesocicle',m.title)?.trim();if(!name)return;m.title=name;}
+ else{if(!confirm('Eliminar '+m.title+' i totes les seves sessions? Es conservarà una còpia interna.'))return;(data.riuMonthManager.archive??=[]).push(m);data.months.splice(mi,1);monthIx=Math.max(0,Math.min(monthIx,data.months.length-1));}
+ saveMonthChange();render();
+},true);
+normalizeMonths();
+
 window.RIUDefinitiu={version:()=>data.riuSixMonths?.version,count:()=>data.months.slice(0,6).reduce((n,m)=>n+m.days.slice(0,5).reduce((s,d)=>s+(d.riuWeeks?.filter(Boolean).length||0),0),0),monthWeekCounts:()=>data.months.slice(0,6).map(m=>m.days[0].riuWeeks?.length||0),session:(mi,di,wi)=>clone(data.months[mi]?.days[di]?.riuWeeks?.[wi]||null),catalog:()=>data.exercises.length,exportCSV:()=>exportSessions('csv')};
 if(view==='macro'||view==='meso'||view==='session')render();
 })();
